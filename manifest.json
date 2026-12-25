@@ -1,0 +1,28 @@
+{
+  "name": "إحصائيات حارس كرة اليد",
+  "short_name": "حارس اليد",
+  "description": "تطبيق عربي سريع لتسجيل تصديات وأهداف حراس كرة اليد مع ساعة المباراة والخريطة الحرارية، يعمل بدون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0f172a",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

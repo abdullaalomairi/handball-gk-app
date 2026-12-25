@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>إحصائيات حارس كرة اليد</title>
+  <meta name="description" content="تطبيق عربي سريع لتسجيل إحصائيات حارس كرة اليد مع ساعة المباراة والخريطة الحرارية ويعمل بدون إنترنت." />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="حارس اليد" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Header -->
+    <header class="card app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 19V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 10h18M3 15h18M9 5v14M15 5v14" stroke-opacity="0.45" stroke-width="1.3"/>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">إحصائيات حارس كرة اليد</h1>
+            <div class="brand-meta">
+              <input id="opponentInput" class="input input-sm" type="text" placeholder="اسم الفريق المنافس" />
+              <span id="matchDateBadge" class="text-xs muted tabular-nums"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions no-print">
+          <button id="btnInstallApp" type="button" class="btn btn-primary hidden">تثبيت التطبيق</button>
+          <button id="btnThemeToggle" type="button" class="btn btn-ghost" title="تبديل الوضع الليلي / النهاري">الوضع</button>
+          <button id="btnUndo" type="button" class="btn btn-ghost" title="تراجع عن آخر تسديدة">تراجع</button>
+          <button id="btnExportCsvHeader" type="button" class="btn btn-ghost" title="تصدير Excel CSV">CSV</button>
+        </div>
+      </div>
+
+      <!-- Live Match Clock -->
+      <div id="clockCard" class="clock-bar no-print">
+        <div class="clock-display-wrap">
+          <span class="clock-dot" aria-hidden="true"></span>
+          <button id="btnOpenClockModal" type="button" class="clock-time-btn tabular-nums" dir="ltr" title="اضغط لضبط الساعة يدوياً">00:00</button>
+          <div class="clock-meta">
+            <span id="clockHalfLabel" class="clock-half">الشوط الأول</span>
+            <span id="clockStateLabel" class="clock-state">متوقفة</span>
+          </div>
+          <span id="clockEndAlert" class="badge badge-miss hidden">انتهى وقت الشوط</span>
+        </div>
+
+        <div class="clock-controls">
+          <button id="btnClockToggle" type="button" class="btn btn-primary clock-toggle-btn">
+            <span id="clockToggleIcon">▶</span>
+            <span id="clockToggleText">تشغيل</span>
+          </button>
+          <button id="btnClockMinus10" type="button" class="btn btn-ghost tabular-nums" dir="ltr">-10s</button>
+          <button id="btnClockPlus10" type="button" class="btn btn-ghost tabular-nums" dir="ltr">+10s</button>
+          <button id="btnStartSecondHalf" type="button" class="btn btn-ghost">بداية ش2</button>
+          <button id="btnClockSettings" type="button" class="btn btn-ghost">ضبط</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="tabs-nav no-print" role="tablist">
+        <button type="button" data-tab="live" class="tab-btn active" role="tab">التسجيل المباشر</button>
+        <button type="button" data-tab="analytics" class="tab-btn" role="tab">التحليل والخريطة</button>
+        <button type="button" data-tab="manage" class="tab-btn" role="tab">
+          السجل والمباريات
+          <span id="tabShotsCount" class="tab-count tabular-nums">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- TAB: LIVE RECORDING -->
+    <main id="tab-live" class="tab-panel">
+      <section class="kpi-strip">
+        <div class="kpi-box kpi-main">
+          <span class="kpi-label">نسبة التصدي</span>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span id="liveSavePct" class="kpi-value kpi-primary tabular-nums" dir="ltr">0%</span>
+            <span id="liveGkLabel" class="kpi-sub tabular-nums"></span>
+          </div>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-save"></span> تصديات</span>
+          <span id="liveSaves" class="kpi-value tabular-nums">0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-goal"></span> أهداف</span>
+          <span id="liveGoals" class="kpi-value tabular-nums">0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-miss"></span> خارج / قائم</span>
+          <span id="liveMisses" class="kpi-value tabular-nums">0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">على المرمى</span>
+          <span id="liveOnTarget" class="kpi-value tabular-nums">0</span>
+        </div>
+      </section>
+
+      <section class="live-grid">
+        <!-- Interactive Goal -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">اضغط على مكان التسديدة داخل المرمى</h2>
+              <p class="section-sub">
+                النتيجة: <strong id="currentOutcomeHint">تصدي</strong>
+                • النوع: <strong id="currentTypeHint">6 متر</strong>
+                • الوقت: <strong id="currentClockHint" class="tabular-nums" style="color:var(--primary)" dir="ltr">00:00</strong>
+              </p>
+            </div>
+            <button id="btnTogglePerspective" type="button" class="btn btn-ghost">منظور المسدّد ⇄</button>
+          </div>
+
+          <div class="goal-frame">
+            <div id="liveGoalGrid" class="goal-grid"></div>
+          </div>
+          <div class="goal-sides">
+            <span id="sideLabelRight">يمين المرمى</span>
+            <span>خط المرمى</span>
+            <span id="sideLabelLeft">يسار المرمى</span>
+          </div>
+
+          <div class="quick-miss-row">
+            <button type="button" data-quick-miss="خارج المرمى" class="btn btn-ghost quick-miss-btn" style="padding:11px;">
+              <span class="dot dot-miss"></span>
+              <span>تسديدة خارج المرمى</span>
+            </button>
+            <button type="button" data-quick-miss="القائم / العارضة" class="btn btn-ghost quick-miss-btn" style="padding:11px;">
+              <span class="dot dot-miss"></span>
+              <span>في القائم / العارضة</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="stack">
+          <div class="card stack" style="gap:10px;">
+            <div class="section-head" style="margin-bottom:0;">
+              <span class="text-sm muted" style="font-weight:700;">الحارس النشط</span>
+              <button id="btnQuickAddGk" type="button" class="btn-link">+ إضافة حارس</button>
+            </div>
+            <div id="gkSelector" class="chip-row"></div>
+            <div class="divider-top" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="text-sm muted" style="font-weight:700;">الشوط</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" data-half="1" class="chip half-btn active">الشوط 1</button>
+                <button type="button" data-half="2" class="chip half-btn">الشوط 2</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack" style="gap:10px;">
+            <span class="text-sm muted" style="font-weight:700;">1. نتيجة التسديدة</span>
+            <div class="outcome-grid">
+              <button type="button" data-outcome="save" class="outcome-btn active-save">
+                <span class="dot dot-save"></span>
+                <span>تصدي</span>
+              </button>
+              <button type="button" data-outcome="goal" class="outcome-btn">
+                <span class="dot dot-goal"></span>
+                <span>هدف</span>
+              </button>
+              <button type="button" data-outcome="miss" class="outcome-btn">
+                <span class="dot dot-miss"></span>
+                <span>خارج/قائم</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card stack" style="gap:10px;">
+            <div class="section-head" style="margin-bottom:0;">
+              <span class="text-sm muted" style="font-weight:700;">2. نوع التسديدة</span>
+              <span class="text-xs muted">اضغط للتغيير</span>
+            </div>
+            <div id="shotTypeGrid" class="chip-grid"></div>
+            <details class="divider-top">
+              <summary class="text-xs muted" style="cursor:pointer;font-weight:700;">تفاصيل اختيارية (رقم المسدد / ملاحظة)</summary>
+              <div class="details-row">
+                <input id="shooterNumInput" class="input tabular-nums" type="number" min="1" max="99" placeholder="رقم #" />
+                <input id="shotNoteInput" class="input" type="text" placeholder="ملاحظة سريعة..." />
+              </div>
+            </details>
+          </div>
+
+          <div class="card stack" style="gap:8px;">
+            <div class="section-head" style="margin-bottom:0;">
+              <span class="text-sm muted" style="font-weight:700;">آخر التسديدات (مع الوقت)</span>
+              <span id="recentCountHint" class="text-xs muted tabular-nums">0</span>
+            </div>
+            <div id="recentShotsList" class="stack" style="gap:6px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <div id="demoBanner" class="card demo-banner">
+        <span>تبي تشوف الخريطة الحرارية والخط الزمني قبل المباراة؟ حمّل بيانات تجريبية بأوقات التصديات والأهداف.</span>
+        <button id="btnLoadDemoInline" type="button" class="btn">تحميل بيانات تجريبية</button>
+      </div>
+    </main>
+
+    <!-- TAB: ANALYTICS -->
+    <main id="tab-analytics" class="tab-panel hidden">
+      <section class="card filter-bar no-print">
+        <label class="filter-group">
+          <span>الحارس:</span>
+          <select id="filterGk" class="select"><option value="all">جميع الحراس</option></select>
+        </label>
+        <label class="filter-group">
+          <span>الشوط:</span>
+          <select id="filterHalf" class="select">
+            <option value="all">كل الأشواط</option>
+            <option value="1">الشوط الأول</option>
+            <option value="2">الشوط الثاني</option>
+          </select>
+        </label>
+        <label class="filter-group">
+          <span>النوع:</span>
+          <select id="filterType" class="select"><option value="all">جميع الأنواع</option></select>
+        </label>
+        <div class="spacer"></div>
+        <button id="btnPrintReport" type="button" class="btn btn-ghost">طباعة / PDF</button>
+        <button id="btnResetFilters" type="button" class="btn-link">إعادة الضبط</button>
+      </section>
+
+      <section class="kpi-strip kpi-strip-4">
+        <div class="kpi-box">
+          <span class="kpi-label">نسبة التصدي الإجمالية</span>
+          <span id="kpiSavePct" class="kpi-value kpi-primary tabular-nums" dir="ltr">0%</span>
+          <span id="kpiSaveRatio" class="kpi-sub tabular-nums">0 من 0 على المرمى</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-save"></span> التصديات</span>
+          <span id="kpiSaves" class="kpi-value tabular-nums">0</span>
+          <span id="kpiHalfSaves" class="kpi-sub tabular-nums">ش1: 0 • ش2: 0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-goal"></span> الأهداف المستقبلة</span>
+          <span id="kpiGoals" class="kpi-value tabular-nums">0</span>
+          <span id="kpiHalfGoals" class="kpi-sub tabular-nums">ش1: 0 • ش2: 0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label"><span class="dot dot-sm dot-miss"></span> خارج / قائم</span>
+          <span id="kpiMisses" class="kpi-value tabular-nums">0</span>
+          <span class="kpi-sub">لا تُحسب ضمن النسبة</span>
+        </div>
+      </section>
+
+      <section id="insightsBox" class="insights-grid"></section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">الخط الزمني للتصديات والأهداف (كل 5 دقائق)</h2>
+            <p class="section-sub">يُظهر فترات تألّق الحارس والأوقات التي استقبل فيها أهدافاً</p>
+          </div>
+          <div style="display:flex;gap:12px;font-size:0.76rem;" class="muted">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-sm dot-save"></span> تصدي</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-sm dot-goal"></span> هدف</span>
+          </div>
+        </div>
+        <div id="timelineChart" class="timeline-scroll"></div>
+      </section>
+
+      <section class="analytics-grid">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">الخريطة الحرارية للمرمى</h2>
+              <p class="section-sub">اضغط على أي مربع لعرض تفاصيل التسديدات وأوقاتها</p>
+            </div>
+            <div style="display:flex;gap:8px;font-size:0.72rem;" class="muted">
+              <span>أخضر 50%+</span>
+              <span>برتقالي 30–49%</span>
+              <span>أحمر أقل</span>
+            </div>
+          </div>
+          <div class="goal-frame">
+            <div id="heatmapGrid" class="goal-grid"></div>
+          </div>
+          <div class="goal-sides">
+            <span id="heatSideRight">يمين المرمى</span>
+            <span id="heatPerspectiveNote">منظور المسدّد</span>
+            <span id="heatSideLeft">يسار المرمى</span>
+          </div>
+          <div id="zoneDetailPanel" class="zone-detail hidden"></div>
+        </div>
+
+        <div class="stack">
+          <div class="card stack" style="gap:10px;">
+            <h2 class="section-title">التحليل حسب نوع التسديدة</h2>
+            <div id="shotTypeBars" class="stack" style="gap:11px;"></div>
+          </div>
+          <div class="card stack" style="gap:10px;">
+            <h2 class="section-title">مقارنة الشوط الأول والثاني</h2>
+            <div id="halfComparison" class="half-comp-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title" style="margin-bottom:10px;">مقارنة الحراس</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الحارس</th>
+                <th class="text-center">نسبة التصدي</th>
+                <th class="text-center">تصديات</th>
+                <th class="text-center">أهداف</th>
+                <th class="text-center">على المرمى</th>
+                <th class="text-center">خارج/قائم</th>
+                <th class="text-center">رميات 7م</th>
+                <th class="text-center">هجمة مرتدة</th>
+              </tr>
+            </thead>
+            <tbody id="gkCompareBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB: MANAGE -->
+    <main id="tab-manage" class="tab-panel hidden">
+      <section class="manage-grid">
+        <div class="card stack" style="gap:10px;">
+          <h2 class="section-title">إدارة الحراس</h2>
+          <form id="addGkForm" style="display:flex;gap:8px;">
+            <input id="newGkNumber" class="input tabular-nums" style="width:68px;" type="number" min="1" max="99" placeholder="#" />
+            <input id="newGkName" class="input" style="flex:1;" type="text" placeholder="اسم الحارس الجديد" required />
+            <button type="submit" class="btn btn-primary">إضافة</button>
+          </form>
+          <div id="gkRosterList"></div>
+        </div>
+
+        <div class="card stack" style="gap:10px;">
+          <h2 class="section-title">إدارة المباراة والتصدير</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btnSaveMatch" type="button" class="btn btn-primary">حفظ للأرشيف</button>
+            <button id="btnNewMatch" type="button" class="btn btn-ghost">مباراة جديدة</button>
+            <button id="btnExportCsv" type="button" class="btn btn-ghost">تصدير CSV (Excel)</button>
+            <button id="btnLoadDemo" type="button" class="btn btn-ghost">بيانات تجريبية</button>
+          </div>
+          <div class="divider-top" style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="text-xs muted">الحفظ التلقائي يعمل بدون إنترنت</span>
+            <button id="btnClearCurrent" type="button" class="btn-danger-text">مسح تسديدات المباراة</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack" style="gap:10px;">
+        <div class="section-head" style="margin-bottom:0;">
+          <div>
+            <h2 class="section-title">سجل التسديدات الكامل</h2>
+            <p class="section-sub">اضغط على دقيقة المباراة لتعديلها يدوياً إذا سجّلتها متأخراً</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="logFilterOutcome" class="select">
+              <option value="all">جميع النتائج</option>
+              <option value="save">تصدي فقط</option>
+              <option value="goal">أهداف فقط</option>
+              <option value="miss">خارج / قائم فقط</option>
+            </select>
+            <select id="logFilterGk" class="select"><option value="all">جميع الحراس</option></select>
+          </div>
+        </div>
+        <div id="shotLogContainer" class="table-wrap"></div>
+      </section>
+
+      <section class="card stack" style="gap:10px;">
+        <div class="section-head" style="margin-bottom:0;">
+          <h2 class="section-title">أرشيف المباريات المحفوظة</h2>
+          <span id="archiveCount" class="text-xs muted tabular-nums">0 مباراة</span>
+        </div>
+        <div id="archiveList" class="stack" style="gap:8px;"></div>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden no-print"></div>
+
+  <!-- Modal: Add GK -->
+  <div id="quickGkModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="section-head" style="margin-bottom:0;">
+        <h3 class="section-title">إضافة حارس جديد</h3>
+        <button id="closeQuickGkModal" type="button" class="btn-link">إغلاق</button>
+      </div>
+      <form id="quickAddGkForm" class="stack" style="gap:10px;">
+        <div style="display:flex;gap:8px;">
+          <input id="modalGkNumber" class="input tabular-nums" style="width:74px;" type="number" min="1" max="99" placeholder="الرقم" />
+          <input id="modalGkName" class="input" style="flex:1;" type="text" placeholder="اسم الحارس" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:10px;">إضافة وتفعيل الحارس</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Clock Settings -->
+  <div id="clockModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="section-head" style="margin-bottom:0;">
+        <h3 class="section-title">ضبط ساعة المباراة</h3>
+        <button id="closeClockModal" type="button" class="btn-link">إغلاق</button>
+      </div>
+
+      <div class="stack" style="gap:8px;">
+        <span class="text-xs muted" style="font-weight:700;">مدة الشوط الواحد</span>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button type="button" data-half-min="30" class="chip half-min-btn active">30 دقيقة</button>
+          <button type="button" data-half-min="25" class="chip half-min-btn">25 دقيقة</button>
+          <button type="button" data-half-min="20" class="chip half-min-btn">20 دقيقة</button>
+        </div>
+      </div>
+
+      <form id="manualClockForm" class="stack divider-top" style="gap:10px;">
+        <span class="text-xs muted" style="font-weight:700;">مزامنة مع لوحة الصالة (دقيقة : ثانية)</span>
+        <div style="display:flex;align-items:center;gap:8px;" dir="ltr">
+          <input id="manualMinInput" class="input tabular-nums" style="width:100%;text-align:center;font-size:1rem;font-weight:800;" type="number" min="0" max="120" value="0" />
+          <span style="font-weight:900;font-size:1.1rem;">:</span>
+          <input id="manualSecInput" class="input tabular-nums" style="width:100%;text-align:center;font-size:1rem;font-weight:800;" type="number" min="0" max="59" value="0" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="padding:10px;">تطبيق الوقت</button>
+          <button id="btnResetClockZero" type="button" class="btn btn-ghost" style="padding:10px;color:var(--error);">تصفير (00:00)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
