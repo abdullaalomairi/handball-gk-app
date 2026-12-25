@@ -6,6 +6,7 @@
   <title>إحصائيات حارس كرة اليد</title>
   <meta name="description" content="تطبيق عربي سريع لتسجيل إحصائيات حارس كرة اليد مع ساعة المباراة والخريطة الحرارية ويعمل بدون إنترنت." />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="حارس اليد" />
@@ -38,7 +39,7 @@
         </div>
 
         <div class="header-actions no-print">
-          <button id="btnInstallApp" type="button" class="btn btn-primary hidden">تثبيت التطبيق</button>
+          <button id="btnInstallApp" type="button" class="btn btn-primary">تثبيت التطبيق</button>
           <button id="btnThemeToggle" type="button" class="btn btn-ghost" title="تبديل الوضع الليلي / النهاري">الوضع</button>
           <button id="btnUndo" type="button" class="btn btn-ghost" title="تراجع عن آخر تسديدة">تراجع</button>
           <button id="btnExportCsvHeader" type="button" class="btn btn-ghost" title="تصدير Excel CSV">CSV</button>
@@ -438,6 +439,18 @@
           <button id="btnResetClockZero" type="button" class="btn btn-ghost" style="padding:10px;color:var(--error);">تصفير (00:00)</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Install App Guide -->
+  <div id="installModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="section-head" style="margin-bottom:0;">
+        <h3 class="section-title">طريقة حفظ التطبيق على جوالك</h3>
+        <button id="closeInstallModal" type="button" class="btn-link">إغلاق</button>
+      </div>
+      <div id="installGuideSteps" class="stack" style="gap:10px;"></div>
+      <button id="btnCopyAppUrl" type="button" class="btn btn-primary" style="padding:10px;">نسخ رابط التطبيق</button>
     </div>
   </div>
 

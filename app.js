@@ -1162,22 +1162,90 @@
     }
   });
 
-  // PWA install prompt
+  // PWA install prompt & smart device guide
   const installBtn = document.getElementById('btnInstallApp');
+  const installModal = document.getElementById('installModal');
+  const installSteps = document.getElementById('installGuideSteps');
+  const isStandalone = () =>
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+
+  function renderInstallGuide() {
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isInApp = /WhatsApp|Telegram|FBAN|FBAV|Instagram|Line|WebView|wv\)/i.test(ua);
+
+    let html = '';
+    if (isInApp) {
+      html += `<div class="badge badge-miss" style="white-space:normal;line-height:1.5;">أنت فاتح الرابط داخل متصفح تطبيق آخر! اضغط <strong>«نسخ الرابط»</strong> بالأسفل وافتحه مباشرة في <strong>${isIOS ? 'Safari' : 'Chrome'}</strong>.</div>`;
+    }
+    if (isIOS) {
+      html += `
+        <ol style="margin:0;padding-right:20px;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;">
+          <li>تأكد إنك فاتح الرابط في متصفح <strong>Safari</strong> (مو داخل الواتساب أو المحادثة).</li>
+          <li>اضغط أيقونة <strong>المشاركة</strong> (مربع طالع منه سهم للأعلى أسفل الشاشة).</li>
+          <li>انزل بالقائمة واضغط <strong>«إضافة إلى الشاشة الرئيسية»</strong> (Add to Home Screen).</li>
+          <li>اضغط <strong>«إضافة»</strong> أعلى الشاشة — ويصير التطبيق موجود كأيقونة ويشتغل <strong>بدون إنترنت</strong>.</li>
+        </ol>
+      `;
+    } else if (isAndroid) {
+      html += `
+        <ol style="margin:0;padding-right:20px;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;">
+          <li>افتح الرابط في متصفح <strong>Chrome</strong>.</li>
+          <li>اضغط على الثلاث نقاط <strong>⋮</strong> أعلى الزاوية.</li>
+          <li>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.</li>
+          <li>أكّد التثبيت — وراح تنزل أيقونة التطبيق مباشرة على جهازك وتشتغل <strong>بدون إنترنت</strong>.</li>
+        </ol>
+      `;
+    } else {
+      html += `
+        <ol style="margin:0;padding-right:20px;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;">
+          <li><strong>آيفون / آيباد (Safari):</strong> زر المشاركة ← <strong>إضافة إلى الشاشة الرئيسية</strong>.</li>
+          <li><strong>أندرويد (Chrome):</strong> القائمة ⋮ ← <strong>تثبيت التطبيق</strong>.</li>
+          <li><strong>كمبيوتر (Chrome / Edge):</strong> اضغط أيقونة التثبيت داخل شريط العنوان.</li>
+        </ol>
+      `;
+    }
+    installSteps.innerHTML = html;
+  }
+
+  if (isStandalone()) {
+    installBtn.classList.add('hidden');
+  }
+
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstallPrompt = e;
     installBtn.classList.remove('hidden');
   });
+
   installBtn.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    installBtn.classList.add('hidden');
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      return;
+    }
+    renderInstallGuide();
+    installModal.classList.remove('hidden');
   });
+
+  document.getElementById('closeInstallModal').addEventListener('click', () => installModal.classList.add('hidden'));
+  installModal.addEventListener('click', e => { if (e.target === installModal) installModal.classList.add('hidden'); });
+  document.getElementById('btnCopyAppUrl').addEventListener('click', async () => {
+    const url = window.location.href.split('#')[0];
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('تم نسخ الرابط — الصقه في Safari أو Chrome', 'save');
+    } catch (e) {
+      prompt('انسخ الرابط وافتحه في Safari أو Chrome:', url);
+    }
+  });
+
   window.addEventListener('appinstalled', () => {
     installBtn.classList.add('hidden');
+    installModal.classList.add('hidden');
     showToast('تم تثبيت التطبيق على جهازك!', 'save');
   });
 

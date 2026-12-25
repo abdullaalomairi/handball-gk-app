@@ -1,4 +1,4 @@
-const CACHE_NAME = 'handball-gk-v1';
+const CACHE_NAME = 'handball-gk-v2';
 const ASSETS = [
   './',
   './index.html',
